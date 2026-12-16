@@ -3,7 +3,12 @@ name: Sync ClusterImageSets
 on:
   schedule:
     - cron: '0 3 * * *'  # Daily at 03:00 UTC
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Preview changes without creating a PR'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -28,8 +33,11 @@ jobs:
       - name: Sync ClusterImageSets
         id: sync
         run: python tooling/sync-clusterimagesets.py
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
 
       - name: Create Pull Request
+        if: ${{ inputs.dry_run != 'true' }}
         uses: peter-evans/create-pull-request@v7
         with:
           commit-message: "Auto-sync OCP ClusterImageSets: ${{ steps.sync.outputs.new_versions }}"
